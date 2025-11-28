@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>塔罗光之书 - 魔法研习</title>
+    <style>
+        :root {
+            /* 光明魔法配色 Ver.2 */
+            --bg-base: #fdfbfb;
+            --primary: #9b5de5; /* 鲜亮紫 */
+            --primary-light: #e0c3fc;
+            --secondary: #f15bb5; /* 魔法粉 */
+            --accent: #fee440; /* 亮金 */
+            --success: #00b894;
+            --error: #ff7675;
+            --text-main: #2d3436;
+            --text-light: #636e72;
+            --card-shadow: 0 10px 20px rgba(155, 93, 229, 0.15);
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Nunito', sans-serif;
+            background: linear-gradient(180deg, #fff0f5 0%, #e6e9f0 100%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 100px; /* Space for footer + nav */
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- 动态背景装饰 --- */
+        .magic-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .floater {
+            position: absolute; opacity: 0.3;
+            animation: floatUp 20s linear infinite;
+            font-size: 1.5rem;
+            filter: blur(1px);
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.5; }
+            80% { opacity: 0.5; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Header */
+        header {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255,255,255,0.8);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 4px 20px rgba(155, 93, 229, 0.1);
+        }
+        h1 { margin: 0; font-size: 1.1rem; color: var(--primary); font-weight: 900; letter-spacing: 1px; display: flex; align-items: center; gap:8px; }
+        .exp-badge { 
+            background: linear-gradient(45deg, #FFD700, #ff9f43); 
+            padding: 4px 12px; border-radius: 20px; 
+            font-size: 0.85rem; color: white; font-weight: bold;
+            box-shadow: 0 4px 10px rgba(255, 165, 2, 0.3);
+            display: flex; align-items: center; gap: 4px;
+        }
+
+        /* Container */
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+        .view-section { display: none; animation: fadeIn 0.4s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- 闯关地图 (MAP) --- */
+        .path-container { display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 30px 0; position: relative; }
+        /* 连接线 */
+        .path-line {
+            position: absolute; top: 40px; bottom: 40px; left: 50%; width: 6px;
+            background: white; border-radius: 10px; z-index: 1;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        }
+        
+        .level-node {
+            width: 80px; height: 80px;
+            background: white;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 32px;
+            border: 5px solid white;
+            box-shadow: 0 8px 0 #e0e0e0, 0 10px 20px rgba(0,0,0,0.05);
+            cursor: pointer; position: relative; z-index: 2;
+            transition: transform 0.1s;
+        }
+        .level-node.unlocked {
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            border-color: #f3e7ff;
+            box-shadow: 0 8px 0 #b0a0d0, 0 15px 30px rgba(161, 140, 209, 0.4);
+            color: white;
+        }
+        .level-node.completed {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            border-color: #e0fbfd;
+            box-shadow: 0 8px 0 #70dabb, 0 15px 30px rgba(132, 250, 176, 0.4);
+        }
+        .level-node.locked {
+            background: #f1f2f6; color: #ccc;
+        }
+        .level-node:active { transform: translateY(6px); box-shadow: none; }
+        
+        .level-info {
+            position: absolute; left: 100px; width: 180px; text-align: left;
+            background: white; padding: 10px 15px; border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .path-container .level-wrapper:nth-child(even) .level-info {
+            left: auto; right: 100px; text-align: right;
+        }
+        .level-title { font-weight: bold; font-size: 0.95rem; color: #333; margin-bottom: 2px; }
+        .level-desc { font-size: 0.75rem; color: #999; }
+
+        /* --- 闪卡特效 (SHINY CARDS) --- */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 15px; }
+        
+        .shiny-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 5px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid rgba(255,255,255,0.8);
+            cursor: pointer;
+        }
+
+        /* 镭射流光效果 */
+        .shiny-card::before {
+            content: "";
+            position: absolute; top: 0; left: -150%; width: 100%; height: 100%;
+            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.8) 45%, rgba(255, 255, 255, 0) 50%);
+            transform: skewX(-25deg);
+            transition: 0.5s;
+            pointer-events: none;
+        }
+        
+        /* 边框发光与浮动 */
+        .shiny-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(155, 93, 229, 0.25);
+            border-color: var(--primary-light);
+        }
+        .shiny-card:hover::before { left: 150%; transition: 0.7s; }
+
+        .card-icon { font-size: 2.8rem; display: block; margin-bottom: 10px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1)); }
+        .card-name { font-size: 0.9rem; font-weight: 800; color: #444; }
+        .card-en { font-size: 0.6rem; color: #aaa; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Filter Buttons */
+        .filter-bar { display: flex; gap: 10px; overflow-x: auto; padding: 5px 5px 15px 5px; margin-bottom: 5px; -webkit-overflow-scrolling: touch; }
+        .filter-btn {
+            background: white; border: none; padding: 8px 18px; border-radius: 20px;
+            font-size: 0.85rem; color: #666; cursor: pointer; font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: 0.2s; white-space: nowrap; flex-shrink: 0;
+        }
+        .filter-btn.active {
+            background: var(--primary); color: white;
+            box-shadow: 0 4px 12px rgba(155, 93, 229, 0.4); transform: scale(1.05);
+        }
+
+        /* --- 牌阵展示 (SPREADS) --- */
+        .spread-selector {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; justify-content: center;
+        }
+        .spread-btn {
+            background: white; border: 2px solid transparent; padding: 8px 16px;
+            border-radius: 12px; cursor: pointer; font-size: 0.85rem; color: #666;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: 0.2s;
+        }
+        .spread-btn:hover { transform: translateY(-2px); }
+        .spread-btn.active {
+            border-color: var(--primary); color: var(--primary); background: #fdf5ff; font-weight: bold;
+        }
+
+        .spread-stage {
+            background: rgba(255,255,255,0.7); border: 2px dashed #e0c3fc;
+            border-radius: 20px; height: 340px; position: relative; margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(155, 93, 229, 0.05);
+        }
+        
+        .spread-card-placeholder {
+            position: absolute; width: 50px; height: 80px;
+            background: linear-gradient(135deg, #fff 0%, #f7f7f7 100%);
+            border: 1px solid #dcdcdc; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 900; color: var(--primary);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0; transform: scale(0);
+            z-index: 10;
+        }
+        .spread-card-placeholder::after {
+            content: ''; position: absolute; inset: 2px; border: 1px solid #eee; border-radius: 4px; pointer-events: none;
+        }
+        .spread-card-placeholder.show { opacity: 1; transform: scale(1); }
+
+        .spread-desc-box {
+            background: white; padding: 20px; border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+        .spread-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; color: var(--primary); }
+        .spread-intro { font-size: 0.85rem; color: #888; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .spread-desc-item { margin-bottom: 10px; font-size: 0.9rem; display: flex; gap: 10px; align-items: flex-start; }
+        .spread-num { 
+            background: var(--primary); color: white; width: 20px; height: 20px; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+            font-size: 0.75rem; flex-shrink: 0; margin-top: 2px; font-weight: bold;
+        }
+
+        /* --- 答题覆盖层 (QUIZ) --- */
+        .quiz-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fdfbfb; z-index: 2000; display: none; flex-direction: column; padding: 20px; box-sizing: border-box;
+        }
+        
+        .option-btn {
+            background: white; border: 2px solid #f0f0f0; padding: 18px; border-radius: 16px;
+            margin-bottom: 12px; cursor: pointer; transition: 0.2s; text-align: left;
+            box-shadow: 0 4px 0 #f0f0f0; font-weight: bold; color: #555; position: relative; overflow: hidden;
+        }
+        .option-btn:active { transform: translateY(4px); box-shadow: none; }
+        
+        .option-btn.correct { background: #e3f9e5; border-color: #00b894; color: #00624e; box-shadow: none; }
+        .option-btn.wrong { background: #ffeaea; border-color: #ff7675; color: #d63031; box-shadow: none; }
+
+        .feedback-box {
+            background: #fff; border: 2px solid #eee; border-radius: 16px; padding: 20px;
+            margin-top: 10px; display: none; animation: slideUp 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+        .feedback-title { font-weight: 900; margin-bottom: 5px; display: block; font-size: 1.1rem; }
+        .feedback-text { color: #666; font-size: 0.95rem; line-height: 1.6; }
+        
+        .next-btn {
+            width: 100%; padding: 16px; background: var(--primary); color: white;
+            border: none; border-radius: 16px; font-size: 1.1rem; font-weight: bold;
+            margin-top: 20px; cursor: pointer; box-shadow: 0 6px 0 #7b42b8;
+            transition: 0.2s; display: none;
+        }
+        .next-btn:active { transform: translateY(6px); box-shadow: none; }
+
+        /* --- 详情弹窗 --- */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px); z-index: 1000;
+            justify-content: center; align-items: center;
+        }
+        .modal.active { display: flex; }
+        .modal-card {
+            background: white; width: 85%; max-width: 400px; border-radius: 30px;
+            padding: 30px; box-shadow: 0 20px 60px rgba(155, 93, 229, 0.2);
+            text-align: center; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative; border: 2px solid #fff;
+        }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- 底部导航 --- */
+        .bottom-nav {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 380px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-evenly; padding: 12px 0; z-index: 99;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; color: #b2bec3; transition: 0.3s; position: relative; }
+        .nav-item.active { color: var(--primary); transform: translateY(-5px); }
+        .nav-item.active::after {
+            content: ''; position: absolute; bottom: -8px; width: 6px; height: 6px;
+            background: var(--primary); border-radius: 50%;
+        }
+        .nav-icon { font-size: 1.6rem; margin-bottom: 2px; }
+
+        /* --- Footer --- */
+        .app-footer {
+            text-align: center; font-size: 0.75rem; color: #b2bec3;
+            margin-top: 40px; margin-bottom: 20px; padding-bottom: 100px;
+        }
+        .app-footer a { color: var(--primary); text-decoration: none; }
+
+    </style>
+</head>
+<body>
+
+<!-- 魔法背景装饰 -->
+<div class="magic-bg" id="magic-bg">
+    <!-- JS 生成漂浮元素 -->
+</div>
+
+<header>
+    <h1>🪄 塔罗光之书</h1>
+    <div class="exp-badge">⭐ <span id="user-exp">0</span></div>
+</header>
+
+<!-- 1. 闯关地图 -->
+<div id="view-home" class="container view-section active">
+    <div style="text-align:center; margin-bottom:10px; color:var(--text-light); font-size:0.9rem;">
+        <p>“通往智慧的阶梯，由78张牌铺就。”</p>
+    </div>
+    <div class="path-container" id="path-container">
+        <div class="path-line"></div>
+        <!-- JS 生成关卡节点 -->
+    </div>
+    
+    <div class="app-footer">
+        由 <a href="#">@yukaduan</a> 开发<br>基于 A.E. Waite 《塔罗图钥》
+    </div>
+</div>
+
+<!-- 2. 全息图鉴 -->
+<div id="view-library" class="container view-section">
+    <h2 style="text-align:center; color:var(--primary); margin-bottom:15px; font-size:1.4rem;">🔮 灵魂档案</h2>
+    <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterSuit('all', this)">全部</button>
+        <button class="filter-btn" onclick="filterSuit('major', this)">大阿卡那 👑</button>
+        <button class="filter-btn" onclick="filterSuit('wands', this)">权杖 🔥</button>
+        <button class="filter-btn" onclick="filterSuit('cups', this)">圣杯 💧</button>
+        <button class="filter-btn" onclick="filterSuit('swords', this)">宝剑 🌪️</button>
+        <button class="filter-btn" onclick="filterSuit('pentacles', this)">星币 🌍</button>
+    </div>
+    <div class="card-grid" id="library-grid"></div>
+    <div style="height: 80px;"></div>
+</div>
+
+<!-- 3. 牌阵模拟 -->
+<div id="view-spread" class="container view-section">
+    <h2 style="text-align:center; color:var(--primary); font-size:1.4rem;">✡️ 魔法阵列</h2>
+    
+    <!-- 牌阵选择器 -->
+    <div class="spread-selector">
+        <div class="spread-btn active" onclick="loadSpread('one')">✨ 单张指引</div>
+        <div class="spread-btn" onclick="loadSpread('time')">⏳ 时间之流</div>
+        <div class="spread-btn" onclick="loadSpread('choice')">⚖️ 二选一</div>
+        <div class="spread-btn" onclick="loadSpread('hex')">✡️ 六芒星</div>
+        <div class="spread-btn" onclick="loadSpread('horse')">🧲 马蹄形</div>
+        <div class="spread-btn" onclick="loadSpread('celtic')">✝️ 塞尔特十字</div>
+    </div>
+
+    <!-- 可视化区域 -->
+    <div class="spread-stage" id="spread-stage">
+        <!-- 牌会在这里动态生成 -->
+    </div>
+
+    <!-- 解释区域 -->
+    <div class="spread-desc-box">
+        <div class="spread-title" id="sp-title"></div>
+        <div class="spread-intro" id="sp-intro"></div>
+        <div id="spread-desc"></div>
+    </div>
+    <div style="height: 80px;"></div>
+</div>
+
+<!-- 卡牌详情弹窗 -->
+<div class="modal" id="detail-modal" onclick="closeModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+        <div style="font-size:4rem; margin-bottom:10px;" id="d-icon"></div>
+        <h2 id="d-zh" style="margin:5px 0; color:var(--text-main);"></h2>
+        <div id="d-en" style="color:#aaa; font-style:italic; margin-bottom:20px; font-family:'Cinzel', serif;"></div>
+        
+        <div style="text-align:left; background:#f0fdf4; padding:15px; border-radius:15px; margin-bottom:10px; border-left:5px solid var(--success);">
+            <div style="color:var(--success); font-weight:bold; margin-bottom:5px;">🌟 正位 (Upright)</div>
+            <div id="d-up" style="font-size:0.9rem; color:#555;"></div>
+        </div>
+        
+        <div style="text-align:left; background:#fff5f5; padding:15px; border-radius:15px; border-left:5px solid var(--error);">
+            <div style="color:var(--error); font-weight:bold; margin-bottom:5px;">🙃 逆位 (Reversed)</div>
+            <div id="d-rev" style="font-size:0.9rem; color:#555;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 答题覆盖层 -->
+<div class="quiz-overlay" id="quiz-overlay">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <span onclick="quitQuiz()" style="font-size:1.5rem; cursor:pointer; color:#ccc; width:40px;">✕</span>
+        <div style="flex:1; height:8px; background:#f0f0f0; margin:0 10px; border-radius:4px; overflow:hidden;">
+            <div id="quiz-progress" style="width:0%; height:100%; background:linear-gradient(90deg, #a18cd1, #fbc2eb); border-radius:4px; transition:0.3s;"></div>
+        </div>
+        <span style="font-weight:bold; color:var(--secondary);">❤️</span>
+    </div>
+    
+    <div style="flex:1; overflow-y: auto; padding-bottom: 20px;">
+        <div style="text-align:center; margin-bottom:30px;">
+            <div id="q-card-icon" style="font-size:4.5rem; margin-bottom:20px; display:inline-block; animation:floatUp 3s ease-in-out infinite;"></div>
+            <h2 id="q-text" style="color:#333; margin:0; line-height:1.5; font-size:1.2rem;"></h2>
+        </div>
+        
+        <div id="q-options" style="width:100%;"></div>
+
+        <!-- 导师解析框 -->
+        <div class="feedback-box" id="q-feedback">
+            <span class="feedback-title" id="fb-title"></span>
+            <p class="feedback-text" id="fb-text"></p>
+        </div>
+
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">继续旅程 ➔</button>
+    </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="bottom-nav">
+    <div class="nav-item active" onclick="switchView('home', this)">
+        <div class="nav-icon">🏰</div>
+        <span>冒险</span>
+    </div>
+    <div class="nav-item" onclick="switchView('library', this)">
+        <div class="nav-icon">📖</div>
+        <span>图鉴</span>
+    </div>
+    <div class="nav-item" onclick="switchView('spread', this)">
+        <div class="nav-icon">🔮</div>
+        <span>占卜</span>
+    </div>
+</div>
+
+<script>
+    // --- 0. 魔法背景特效 ---
+    function initBg() {
+        const bg = document.getElementById('magic-bg');
+        const symbols = ['✨', '🌙', '🔮', '⭐', '🪄', '☁️', '💎'];
+        for(let i=0; i<12; i++) {
+            const el = document.createElement('div');
+            el.className = 'floater';
+            el.innerText = symbols[Math.floor(Math.random()*symbols.length)];
+            el.style.left = Math.random() * 100 + '%';
+            el.style.animationDuration = (15 + Math.random() * 20) + 's';
+            el.style.animationDelay = (Math.random() * 10) + 's';
+            el.style.fontSize = (1 + Math.random()) + 'rem';
+            bg.appendChild(el);
+        }
+    }
+    initBg();
+
+    // --- 1. 核心数据 (图鉴) ---
+    const tarotData = {
+        major: [
+            { id: 0, zh: "愚者", en: "The Fool", icon: "🤡", up: "开始、冒险、潜力、纯真、无畏。", rev: "鲁莽、冒险的代价、愚蠢、轻率。" },
+            { id: 1, zh: "魔术师", en: "The Magician", icon: "🧙", up: "创造力、技能、意志力、自信。", rev: "欺骗、手艺不精、意志薄弱、滥用能力。" },
+            { id: 2, zh: "女祭司", en: "The High Priestess", icon: "📜", up: "直觉、神秘、潜意识、智慧、秘密。", rev: "压抑直觉、肤浅、自负、情感冷漠。" },
+            { id: 3, zh: "皇后", en: "The Empress", icon: "👑", up: "丰收、母性、自然、感官享受、生产力。", rev: "依赖、贫瘠、创造力受阻、家庭问题。" },
+            { id: 4, zh: "皇帝", en: "The Emperor", icon: "🤴", up: "权威、结构、稳固、父亲形象、规则。", rev: "暴政、僵化、缺乏纪律、滥用职权。" },
+            { id: 5, zh: "教皇", en: "The Hierophant", icon: "⛪", up: "传统、信仰、教育、群体认同、仪式。", rev: "挑战传统、非正统、盲从、被束缚。" },
+            { id: 6, zh: "恋人", en: "The Lovers", icon: "💕", up: "爱、和谐、价值观的选择、结合。", rev: "不和谐、分离、错误的选择、关系失衡。" },
+            { id: 7, zh: "战车", en: "The Chariot", icon: "🛒", up: "意志力、胜利、控制、决心、克服障碍。", rev: "失控、暴力、被击败、缺乏方向。" },
+            { id: 8, zh: "力量", en: "Strength", icon: "🦁", up: "勇气、耐心、内在力量、同情心、控制本能。", rev: "软弱、自我怀疑、被本能控制、暴力。" },
+            { id: 9, zh: "隐者", en: "The Hermit", icon: "🕯️", up: "内省、孤独、寻求真理、指引、审慎。", rev: "孤立、孤独、拒绝建议、鲁莽。" },
+            { id: 10, zh: "命运之轮", en: "Wheel of Fortune", icon: "🎡", up: "改变、周期、命运、转折点、好运。", rev: "厄运、抵抗改变、坏运气、不可控。" },
+            { id: 11, zh: "正义", en: "Justice", icon: "⚖️", up: "公平、真理、因果、法律、客观。", rev: "不公、偏见、不诚实、推卸责任。" },
+            { id: 12, zh: "倒悬者", en: "The Hanged Man", icon: "🙃", up: "牺牲、新视角、暂停、放下、等待。", rev: "无谓的牺牲、停滞、自私、随波逐流。" },
+            { id: 13, zh: "死神", en: "Death", icon: "💀", up: "结束、转化、重生、放手、过渡。", rev: "抗拒改变、停滞、腐败、无法放手。" },
+            { id: 14, zh: "节制", en: "Temperance", icon: "🏺", up: "平衡、耐心、适度、融合、治愈。", rev: "失衡、过度、缺乏耐心、冲突。" },
+            { id: 15, zh: "恶魔", en: "The Devil", icon: "😈", up: "束缚、物质主义、成瘾、欲望、阴暗面。", rev: "打破束缚、面对恐惧、重获自由。" },
+            { id: 16, zh: "高塔", en: "The Tower", icon: "⚡", up: "突变、毁灭、启示、混乱、崩溃。", rev: "勉强维持、恐惧灾难、压迫、内心的动荡。" },
+            { id: 17, zh: "星星", en: "The Star", icon: "🌟", up: "希望、灵感、宁静、治愈、指引。", rev: "绝望、缺乏信心、气馁、错失机会。" },
+            { id: 18, zh: "月亮", en: "The Moon", icon: "🌙", up: "幻觉、恐惧、潜意识、不安、欺骗。", rev: "揭露谎言、恐惧消退、混乱平息。" },
+            { id: 19, zh: "太阳", en: "The Sun", icon: "☀️", up: "快乐、成功、活力、清晰、温暖。", rev: "暂时的消沉、虚荣、过度乐观。" },
+            { id: 20, zh: "审判", en: "Judgment", icon: "🎺", up: "觉醒、重生、召唤、决断、赦免。", rev: "自我怀疑、拒绝召唤、悔恨、拖延。" },
+            { id: 21, zh: "世界", en: "The World", icon: "🌍", up: "圆满、成就、整合、旅行、完成。", rev: "未完成、停滞、缺乏闭环、延迟。" }
+        ],
+        minor: [
+            { suit: "wands", name: "权杖", element: "火", meaning: "行动、热情、意志", icon: "🪵" },
+            { suit: "cups", name: "圣杯", element: "水", meaning: "情感、关系、直觉", icon: "🏆" },
+            { suit: "swords", name: "宝剑", element: "风", meaning: "思想、冲突、理智", icon: "⚔️" },
+            { suit: "pentacles", name: "星币", element: "土", meaning: "物质、工作、金钱", icon: "⭐" }
+        ]
+    };
+
+    // --- 2. 牌阵配置 (6种) ---
+    const spreadsData = {
+        'one': {
+            name: "单张指引",
+            desc: "最简单直接的占卜，适合“是/否”问题或每日运势。",
+            layout: [
+                { id: 1, x: 135, y: 110, label: "指引" }
+            ],
+            meanings: ["问题的核心答案或当下的建议。"]
+        },
+        'time': {
+            name: "时间之流",
+            desc: "查看事情发展的线性轨迹，理清来龙去脉。",
+            layout: [
+                { id: 1, x: 45, y: 110, label: "过去" },
+                { id: 2, x: 135, y: 110, label: "现在" },
+                { id: 3, x: 225, y: 110, label: "未来" }
+            ],
+            meanings: ["导致现状的原因。", "目前的情况。", "如果继续发展的结果。"]
+        },
+        'choice': {
+            name: "二选一",
+            desc: "当你面临两个选择（A或B）犹豫不决时使用。",
+            layout: [
+                { id: 1, x: 135, y: 220, label: "现状" },
+                { id: 2, x: 65, y: 120, label: "选A" },
+                { id: 3, x: 65, y: 20, label: "结果A" },
+                { id: 4, x: 205, y: 120, label: "选B" },
+                { id: 5, x: 205, y: 20, label: "结果B" }
+            ],
+            meanings: ["你现在的状态。", "选择路径A的过程。", "选择路径A的结果。", "选择路径B的过程。", "选择路径B的结果。"]
+        },
+        'hex': {
+            name: "六芒星",
+            desc: "用于分析具体问题，特别是人际关系或精神层面。",
+            layout: [
+                { id: 1, x: 135, y: 10, label: "过去" },
+                { id: 2, x: 225, y: 80, label: "现在" },
+                { id: 3, x: 225, y: 200, label: "未来" },
+                { id: 4, x: 135, y: 270, label: "对策" },
+                { id: 5, x: 45, y: 200, label: "周遭" },
+                { id: 6, x: 45, y: 80, label: "愿望" },
+                { id: 7, x: 135, y: 140, label: "结果" }
+            ],
+            meanings: ["过去的影响。", "现在的状况。", "未来的趋势。", "应对的策略。", "周围环境/他人影响。", "你的潜意识愿望。", "最终结果。"]
+        },
+        'horse': {
+            name: "马蹄形",
+            desc: "非常实用的万能牌阵，逻辑清晰。",
+            layout: [
+                { id: 1, x: 20, y: 40, label: "过去" },
+                { id: 2, x: 20, y: 140, label: "现在" },
+                { id: 3, x: 80, y: 230, label: "未来" },
+                { id: 4, x: 190, y: 230, label: "建议" },
+                { id: 5, x: 250, y: 140, label: "环境" },
+                { id: 6, x: 250, y: 40, label: "阻碍" },
+                { id: 7, x: 135, y: 120, label: "结果" }
+            ],
+            meanings: ["过去状况。", "现在状况。", "未来发展。", "最佳建议。", "周围环境。", "遇到的障碍。", "最终结果。"]
+        },
+        'celtic': {
+            name: "塞尔特十字",
+            desc: "最经典的塔罗牌阵，深入分析问题的方方面面。",
+            layout: [
+                { id: 1, x: 90, y: 120, label: "核心" },
+                { id: 2, x: 90, y: 120, label: "阻碍", rotate: 90 },
+                { id: 3, x: 90, y: 20, label: "目标" },
+                { id: 4, x: 90, y: 220, label: "基础" },
+                { id: 5, x: 10, y: 120, label: "过去" },
+                { id: 6, x: 170, y: 120, label: "未来" },
+                { id: 7, x: 250, y: 240, label: "自身" },
+                { id: 8, x: 250, y: 170, label: "环境" },
+                { id: 9, x: 250, y: 100, label: "希惧" },
+                { id: 10, x: 250, y: 30, label: "结果" }
+            ],
+            meanings: ["1.核心: 现状", "2.阻碍: 挑战", "3.目标: 理想", "4.基础: 潜意识", "5.过去: 刚发生", "6.未来: 即将发生", "7.自身: 态度", "8.环境: 他人看法", "9.希惧: 希望/恐惧", "10.结果: 最终走向"]
+        }
+    };
+
+    // --- 3. 关卡与题目 (8关 + 详细解析) ---
+    const levels = [
+        { id: 1, title: "元素觉醒", desc: "四大元素与对应牌组的基础知识。", questions: [
+            {
+                q: "权杖 (Wands) 对应哪种自然元素？", 
+                a: "火", opts: ["水","风","土"], icon: "🪵",
+                feedback: "正确答案是【火】。权杖代表行动、热情、意志力，就像火焰一样向上燃烧，充满能量。"
+            },
+            {
+                q: "如果你想问关于‘感情、人际关系’的问题，应重点参考哪个牌组？", 
+                a: "圣杯", opts: ["星币","宝剑","权杖"], icon: "🏆",
+                feedback: "正确答案是【圣杯】。圣杯对应【水】元素，象征流动的情感、爱、潜意识和人际关系的连接。"
+            },
+            {
+                q: "宝剑 (Swords) 牌组通常与什么主题相关？", 
+                a: "思想与冲突", opts: ["财富与物质","行动与能量","情感与爱"], icon: "⚔️",
+                feedback: "正确答案是【思想与冲突】。宝剑对应【风】元素，代表理智、逻辑，但因为思想常带来烦恼，所以也常伴随冲突和伤害。"
+            },
+            {
+                q: "星币 (Pentacles) 对应土元素，它掌管什么？", 
+                a: "物质与现实", opts: ["灵感与创造","幻想与梦境","竞争与战斗"], icon: "💰",
+                feedback: "正确答案是【物质与现实】。星币代表脚踏实地的东西，如金钱、工作、房产、身体健康等。"
+            }
+        ]},
+        { id: 2, title: "愚者之旅 I", desc: "大阿卡那 0-7 号牌：世俗的成长。", questions: [
+            {
+                q: "0号牌‘愚者’正位通常象征着什么？", 
+                a: "新的开始与冒险", opts: ["结束与死亡","传统的束缚","物质的丰盛"], icon: "🤡",
+                feedback: "愚者是0号，代表无限的潜力。他站在悬崖边，象征着天真无畏地踏上未知的旅程。"
+            },
+            {
+                q: "‘魔术师’ (I) 一手指天，一手指地，这个动作代表？", 
+                a: "沟通与显化", opts: ["放弃权力","寻找宝藏","迷失方向"], icon: "🧙",
+                feedback: "‘As above, so below’。魔术师将精神灵感（天）转化为现实物质（地），代表创造力和显化能力。"
+            },
+            {
+                q: "哪张牌代表了‘母性、丰收与感官享受’？", 
+                a: "皇后", opts: ["女祭司","节制","月亮"], icon: "👑",
+                feedback: "皇后 (The Empress) 是母亲的原型，掌管自然、生产和享受。她是热情的、丰盛的。"
+            },
+            {
+                q: "‘战车’ (VII) 牌强调的核心品质是？", 
+                a: "意志力与控制", opts: ["放弃与随缘","情感的泛滥","被动的等待"], icon: "🛒",
+                feedback: "战车代表通过强大的意志力，驾驭对立的力量（黑白狮身人面兽），克服障碍取得胜利。"
+            }
+        ]},
+        { id: 3, title: "愚者之旅 II", desc: "大阿卡那 8-14 号牌：内心的试炼。", questions: [
+            {
+                q: "‘力量’ (Strength) 牌中的女性为何能抚摸狮子？", 
+                a: "以柔克刚的内在力量", opts: ["因为狮子死了","她用了麻醉剂","她身体强壮"], icon: "🦁",
+                feedback: "真正的力量不是暴力，而是内心的坚定、耐心和包容。用温柔去驯服本能（狮子）。"
+            },
+            {
+                q: "‘隐者’ (The Hermit) 提着灯站在山顶，他在做什么？", 
+                a: "内省与寻找真理", opts: ["等待救援","炫耀财富","寻找伴侣"], icon: "🕯️",
+                feedback: "隐者代表暂时离开人群，向内探索。那盏灯是智慧之光，指引自己和他人的道路。"
+            },
+            {
+                q: "‘死神’ (XIII) 牌在占卜中通常意味着？", 
+                a: "结束与转化", opts: ["肉体的死亡","邪恶的诅咒","生病"], icon: "💀",
+                feedback: "不要害怕这张牌！它极少代表肉体死亡，而是象征旧阶段的必然结束，以及新阶段的开始（重生）。"
+            },
+            {
+                q: "‘倒悬者’ (XII) 头上发光，虽然被倒吊着，这意味着？", 
+                a: "换个角度看世界", opts: ["彻底的失败","受刑","无尽的快乐"], icon: "🙃",
+                feedback: "他是自愿牺牲小我来换取智慧的。倒吊改变了视角，虽然身体受限，但精神获得了启蒙。"
+            }
+        ]},
+        { id: 4, title: "愚者之旅 III", desc: "大阿卡那 15-21 号牌：灵魂的超越。", questions: [
+            {
+                q: "‘高塔’ (The Tower) 代表突如其来的剧变，它的积极意义是？", 
+                a: "打破虚假的结构", opts: ["没有任何积极意义","获得意外之财","建立新房"], icon: "⚡",
+                feedback: "虽然痛苦，但高塔摧毁了那些建立在谎言上的东西（比如虚荣、错误的关系），让你看到真相。"
+            },
+            {
+                q: "哪张牌紧随高塔之后，象征‘希望与治愈’？", 
+                a: "星星", opts: ["恶魔","月亮","死神"], icon: "🌟",
+                feedback: "灾难之后，星星升起。它代表宁静、灵感、以及宇宙对你的指引和疗愈。"
+            },
+            {
+                q: "‘月亮’ (The Moon) 牌通常暗示着什么？", 
+                a: "不安与幻觉", opts: ["清晰的逻辑","巨大的成功","热情的行动"], icon: "🌙",
+                feedback: "月光朦胧，让人看不清前路。它代表潜意识的恐惧、迷惑，以及事情可能不像表面看起来那样。"
+            },
+            {
+                q: "‘世界’ (XXI) 作为最后一张牌，它的含义是？", 
+                a: "圆满与完成", opts: ["新的挑战","中途放弃","失败"], icon: "🌍",
+                feedback: "世界牌代表旅程的终点，各要素完美整合，达成目标，是一个完美的句号。"
+            }
+        ]},
+        { id: 5, title: "宫廷人物志", desc: "侍卫、骑士、皇后、国王的阶级差异。", questions: [
+            {
+                q: "‘侍卫’ (Page) 通常代表什么样的人或状态？", 
+                a: "学习者/消息", opts: ["成熟的领导者","行动派/战士","养育者"], icon: "👶",
+                feedback: "侍卫是宫廷牌中最年轻的，代表学生、孩子，或者一个新的消息、一个新的学习机会。"
+            },
+            {
+                q: "‘骑士’ (Knight) 的核心特质是？", 
+                a: "行动与追求", opts: ["稳重与保守","幼稚与玩乐","内省与静止"], icon: "🐎",
+                feedback: "骑士骑在马上，代表着行动力、变化。他是激进的，带着特定元素的能量去追求目标。"
+            },
+            {
+                q: "‘国王’ (King) 与 ‘皇后’ (Queen) 的主要区别是？", 
+                a: "外在掌控 vs 内在滋养", opts: ["年轻 vs 年老","坏人 vs 好人","富有 vs 贫穷"], icon: "👑",
+                feedback: "国王代表阳性、外向的掌控力和权威；皇后代表阴性、内向的感受力和滋养力。"
+            }
+        ]},
+        { id: 6, title: "数字的奥秘", desc: "从Ace到10，数字在塔罗中的含义。", questions: [
+            {
+                q: "所有的‘一号牌’ (Ace) 都象征着什么？", 
+                a: "新的开端与能量", opts: ["结束与圆满","冲突与矛盾","稳定与结构"], icon: "1️⃣",
+                feedback: "Ace是能量的源头。权杖一是行动的开始，圣杯一是情感的萌芽，宝剑一是思想的火花，星币一是物质的种子。"
+            },
+            {
+                q: "数字‘5’在小阿卡那中通常代表什么？", 
+                a: "冲突与损失", opts: ["稳定与安全","圆满与快乐","新的开始"], icon: "5️⃣",
+                feedback: "5打破了4的稳定。权杖5是争吵，圣杯5是悲伤，宝剑5是失败，星币5是贫穷。它是成长的阵痛。"
+            },
+            {
+                q: "‘宝剑十’画面凄惨，但它有一个积极的含义是？", 
+                a: "黎明前的黑暗", opts: ["巨大的财富","身体非常健康","开始一段恋情"], icon: "🔟",
+                feedback: "宝剑十虽然代表痛苦的极限，但也意味着‘最坏的已经过去了’，痛苦即将结束。"
+            }
+        ]},
+        { id: 7, title: "大牌 vs 小牌", desc: "理解大阿卡那与小阿卡那的权重。", questions: [
+            {
+                q: "如果在牌阵中出现很多‘大阿卡那’牌，意味着？", 
+                a: "重大的命运转折", opts: ["日常琐事","无关紧要的小事","这副牌没洗干净"], icon: "🃏",
+                feedback: "大阿卡那代表灵魂层面的大课、命运的必然性，通常影响深远且难以抗拒。"
+            },
+            {
+                q: "‘小阿卡那’牌主要描述的是？", 
+                a: "日常事件与细节", opts: ["前世今生","宇宙真理","抽象概念"], icon: "🔢",
+                feedback: "小阿卡那描述具体的日常生活：发生了什么事（权杖）、什么感受（圣杯）、什么想法（宝剑）、什么结果（星币）。"
+            }
+        ]},
+        { id: 8, title: "终极试炼", desc: "综合测试，成为塔罗学徒的最后一步。", questions: [
+            {
+                q: "在‘塞尔特十字’牌阵中，横在核心牌上的那张牌代表？", 
+                a: "阻碍或挑战", opts: ["最终结果","过去的影响","未来的目标"], icon: "✝️",
+                feedback: "这是十字的核心冲突。它代表了‘Crosses him’（阻挠他的事物），是当下必须面对的挑战。"
+            },
+            {
+                q: "‘星币四’正位常被解读为？", 
+                a: "固守与占有欲", opts: ["慷慨大方","挥霍无度","精神自由"], icon: "💰",
+                feedback: "图中的人紧紧抱住金币，代表对物质的执着、吝啬，或者过度追求安全感而不敢放手。"
+            },
+            {
+                q: "‘圣杯二’描绘了一男一女交换杯子，这通常象征？", 
+                a: "平等的爱与合作", opts: ["激烈的争吵","单方面的付出","金钱交易"], icon: "🥂",
+                feedback: "这是小阿卡那中的‘恋人牌’，代表两个人之间情感的流动、和谐、尊重与结合。"
+            }
+        ]}
+    ];
+
+    let userProgress = { level: 1, exp: 0 };
+    let currentQuiz = null;
+    let quizIndex = 0;
+
+    // --- 初始化 ---
+    function init() {
+        renderLevels();
+        renderLibrary();
+        loadSpread('one');
+    }
+
+    // --- 渲染关卡 ---
+    function renderLevels() {
+        const container = document.getElementById('path-container');
+        // 保留连线，清除节点
+        const line = container.querySelector('.path-line');
+        container.innerHTML = '';
+        if(line) container.appendChild(line);
+        else {
+            const l = document.createElement('div');
+            l.className = 'path-line';
+            container.appendChild(l);
+        }
+
+        levels.forEach((l, i) => {
+            const status = userProgress.level > l.id ? 'completed' : (userProgress.level === l.id ? 'unlocked' : 'locked');
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'level-wrapper';
+            wrapper.style.position = 'relative';
+            wrapper.style.zIndex = 2;
+            
+            // 蛇形布局偏移
+            const offset = (i % 2 === 0) ? -40 : 40;
+            // wrapper.style.transform = `translateX(${offset}px)`; // 简单位移，配合CSS text-align
+
+            const node = document.createElement('div');
+            node.className = `level-node ${status}`;
+            node.innerHTML = status === 'locked' ? '🔒' : (status === 'completed' ? '✨' : l.id);
+            if(status !== 'locked') node.onclick = () => startQuiz(l);
+            
+            // 信息框
+            const info = document.createElement('div');
+            info.className = 'level-info';
+            info.innerHTML = `<div class="level-title">${l.title}</div><div class="level-desc">${l.desc}</div>`;
+            
+            node.appendChild(info);
+            wrapper.appendChild(node);
+            container.appendChild(wrapper);
+        });
+    }
+
+    // --- 答题逻辑 ---
+    function startQuiz(levelData) {
+        currentQuiz = levelData;
+        quizIndex = 0;
+        document.getElementById('quiz-overlay').style.display = 'flex';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = currentQuiz.questions[quizIndex];
+        document.getElementById('q-card-icon').innerText = q.icon;
+        document.getElementById('q-text').innerText = q.q;
+        document.getElementById('quiz-progress').style.width = ((quizIndex / currentQuiz.questions.length) * 100) + '%';
+        
+        // 重置状态
+        document.getElementById('q-feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const optsDiv = document.getElementById('q-options');
+        optsDiv.innerHTML = '';
+        let choices = [...q.opts, q.a].sort(() => Math.random() - 0.5);
+        
+        choices.forEach(c => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerText = c;
+            btn.onclick = () => handleAnswer(btn, c === q.a, q);
+            optsDiv.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(btn, isCorrect, questionData) {
+        // 禁用所有按钮防止连点
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.style.pointerEvents = 'none');
+
+        const fbBox = document.getElementById('q-feedback');
+        const fbTitle = document.getElementById('fb-title');
+        const fbText = document.getElementById('fb-text');
+
+        if(isCorrect) {
+            btn.className += ' correct';
+            fbTitle.innerText = "🌟 回答正确！";
+            fbTitle.style.color = "var(--success)";
+            userProgress.exp += 10;
+            document.getElementById('user-exp').innerText = userProgress.exp;
+        } else {
+            btn.className += ' wrong';
+            fbTitle.innerText = "🔮 答案是...";
+            fbTitle.style.color = "var(--error)";
+            // 高亮正确答案
+            allBtns.forEach(b => {
+                if(b.innerText === questionData.a) b.className += ' correct';
+            });
+        }
+
+        fbText.innerText = questionData.feedback;
+        fbBox.style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        quizIndex++;
+        if(quizIndex < currentQuiz.questions.length) {
+            showQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        alert(`🎉 关卡完成！\n你掌握了新的奥秘。`);
+        if(userProgress.level === currentQuiz.id) userProgress.level++;
+        document.getElementById('quiz-overlay').style.display = 'none';
+        renderLevels();
+    }
+    
+    function quitQuiz() {
+        if(confirm("确定要离开吗？进度将不会保存。")) {
+            document.getElementById('quiz-overlay').style.display = 'none';
+        }
+    }
+
+    // --- 图鉴逻辑 ---
+    function renderLibrary() {
+        const grid = document.getElementById('library-grid');
+        grid.innerHTML = '';
+        // 默认显示大阿卡那
+        tarotData.major.forEach(c => createCard(c, grid));
+    }
+
+    function filterSuit(type, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const grid = document.getElementById('library-grid');
+        grid.innerHTML = '';
+        
+        if(type === 'all' || type === 'major') {
+            tarotData.major.forEach(c => createCard(c, grid));
+        }
+        if(type !== 'major') {
+            const suits = type === 'all' ? tarotData.minor : tarotData.minor.filter(s => s.suit === type);
+            suits.forEach(s => {
+                const numbers = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+                const zhNums = ['一','二','三','四','五','六','七','八','九','十','侍卫','骑士','皇后','国王'];
+                
+                numbers.forEach((n, idx) => {
+                    createCard({
+                        zh: s.name + " " + zhNums[idx],
+                        en: n + " of " + s.suit,
+                        icon: s.icon,
+                        up: `[${s.name}牌组] ${s.meaning}。${n === 'Ace' ? '能量的根源与新开始。' : '该元素在生活中的具体显化。'}`,
+                        rev: "能量受阻、过度或方向错误。"
+                    }, grid);
+                });
+            });
+        }
+    }
+
+    function createCard(data, container) {
+        const el = document.createElement('div');
+        el.className = 'shiny-card';
+        el.innerHTML = `
+            <span class="card-icon">${data.icon}</span>
+            <div class="card-name">${data.zh}</div>
+            <div class="card-en">${data.en}</div>
+        `;
+        el.onclick = () => {
+            document.getElementById('d-icon').innerText = data.icon;
+            document.getElementById('d-zh').innerText = data.zh;
+            document.getElementById('d-en').innerText = data.en;
+            document.getElementById('d-up').innerText = data.up;
+            document.getElementById('d-rev').innerText = data.rev;
+            document.getElementById('detail-modal').classList.add('active');
+        };
+        container.appendChild(el);
+    }
+
+    function closeModal() {
+        document.getElementById('detail-modal').classList.remove('active');
+    }
+
+    // --- 牌阵逻辑 ---
+    function loadSpread(type) {
+        // Update Buttons
+        document.querySelectorAll('.spread-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+
+        const data = spreadsData[type];
+        const stage = document.getElementById('spread-stage');
+        const desc = document.getElementById('spread-desc');
+        const title = document.getElementById('sp-title');
+        const intro = document.getElementById('sp-intro');
+        
+        stage.innerHTML = '';
+        desc.innerHTML = '';
+        title.innerText = data.name;
+        intro.innerText = data.desc;
+
+        // Draw Cards
+        data.layout.forEach((pos, index) => {
+            const card = document.createElement('div');
+            card.className = 'spread-card-placeholder';
+            card.style.left = pos.x + 'px';
+            card.style.top = pos.y + 'px';
+            if(pos.rotate) card.style.transform = `rotate(${pos.rotate}deg)`;
+            card.innerText = pos.id;
+            
+            // Animation delay
+            setTimeout(() => card.classList.add('show'), index * 100);
+            
+            stage.appendChild(card);
+        });
+
+        // Draw Descriptions
+        data.meanings.forEach(m => {
+            const p = document.createElement('div');
+            p.className = 'spread-desc-item';
+            const num = m.match(/\d+/) ? m.match(/\d+/)[0] : '•';
+            const text = m.replace(/^\d+\.?/, '');
+            p.innerHTML = `<div class="spread-num">${num}</div><div style="flex:1">${text}</div>`;
+            desc.appendChild(p);
+        });
+    }
+
+    // --- 页面切换 ---
+    window.switchView = function(viewName, navEl) {
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        if(navEl) navEl.classList.add('active');
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        document.getElementById(`view-${viewName}`).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    // Start
+    init();
+
+</script>
+</body>
+</html>
