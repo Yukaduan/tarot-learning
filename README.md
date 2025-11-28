@@ -4,6 +4,7 @@
 ![alt text](https://img.shields.io/badge/license-MIT-blue.svg)
 ![alt text](https://img.shields.io/badge/HTML5-100%25-orange.svg)
 ![alt text](https://img.shields.io/badge/Style-Light%20Magic-purple.svg)
+
 📖 项目简介
 塔罗光之书 是一个单文件的 HTML5 Web 应用程序，专为塔罗初学者设计。它摒弃了枯燥的死记硬背，采用游戏化闯关模式，配合精美的光明魔法风格 UI，带你一步步探索塔罗的奥秘。
 无论是在电脑大屏还是手机移动端，你都可以随时随地开启你的魔法研习之旅。
